@@ -387,7 +387,7 @@ func TestPool_Decrypt(t *testing.T) {
 		require.Equal(t, "test", string(plaintext))
 	})
 
-	t.Run("decrypts legacy v1 string ciphertext", func(t *testing.T) {
+	t.Run("rejects v1 string ciphertext", func(t *testing.T) {
 		kms := &MockKMS{}
 		remoteKey1 := &MockRemoteKey{}
 		remoteKey2 := &MockRemoteKey{}
@@ -426,10 +426,11 @@ func TestPool_Decrypt(t *testing.T) {
 
 		pool := encryption.NewPool(enc, configs, keysTable, nil, nil)
 
-		// v1 legacy ciphertext (AES-CBC, base64 string format)
+		// A well-formed AES-CBC ciphertext of "test" under this pool key.
 		plaintext, err := pool.Decrypt(context.Background(), att, "cipherKey4", legacyCiphertext55_v1, nil)
-		require.NoError(t, err)
-		require.Equal(t, "test", string(plaintext))
+		require.ErrorContains(t, err, "unsupported ciphertext version: 1")
+		require.Nil(t, plaintext)
+		keysTable.AssertNotCalled(t, "GetLatestByKeyRef", mock.Anything, mock.Anything, mock.Anything)
 	})
 
 	t.Run("decrypts legacy v2 string ciphertext", func(t *testing.T) {
