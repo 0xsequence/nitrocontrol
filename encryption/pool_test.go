@@ -416,14 +416,6 @@ func TestPool_Decrypt(t *testing.T) {
 			}
 		}()
 
-		cipherKey, privateKey := newCipherKey(t, enc)
-		shares, err := shamir.Split(privateKey, 2, 2)
-		require.NoError(t, err)
-
-		keysTable.On("GetLatestByKeyRef", mock.Anything, "cipherKey4", false).Return(cipherKey, true, nil)
-		remoteKey1.On("Decrypt", mock.Anything, att, "encryptedShare1").Return(shares[0], nil)
-		remoteKey2.On("Decrypt", mock.Anything, att, "encryptedShare2").Return(shares[1], nil)
-
 		pool := encryption.NewPool(enc, configs, keysTable, nil, nil)
 
 		// A well-formed AES-CBC ciphertext of "test" under this pool key.
