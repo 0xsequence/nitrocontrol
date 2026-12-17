@@ -12,8 +12,8 @@ type Ciphertext struct {
 }
 
 func (c *Ciphertext) Encode() (string, error) {
-	if c.Version != 1 && c.Version != 2 {
-		return "", fmt.Errorf("unsupported version: %d, only version 1 and 2 are supported", c.Version)
+	if c.Version != 2 {
+		return "", fmt.Errorf("unsupported version: %d, only version 2 is supported", c.Version)
 	}
 	if len(c.EncryptedData) == 0 {
 		return "", fmt.Errorf("encrypted data cannot be empty")

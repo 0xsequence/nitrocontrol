@@ -18,10 +18,11 @@ func TestCiphertext_Encode(t *testing.T) {
 		errorContains string
 	}{
 		{
-			name:          "version 1 with simple data",
+			name:          "version 1 rejected by Encode",
 			version:       1,
 			encryptedData: []byte("test-data"),
-			expected:      "v1." + base64.RawURLEncoding.EncodeToString([]byte("test-data")),
+			expectedError: true,
+			errorContains: "unsupported version: 1",
 		},
 		{
 			name:          "version 2 with simple data",
@@ -30,8 +31,8 @@ func TestCiphertext_Encode(t *testing.T) {
 			expected:      "v2." + base64.RawURLEncoding.EncodeToString([]byte("test-data")),
 		},
 		{
-			name:          "version 1 with empty data",
-			version:       1,
+			name:          "version 2 with empty data",
+			version:       2,
 			encryptedData: []byte{},
 			expectedError: true,
 			errorContains: "encrypted data cannot be empty",
@@ -206,8 +207,8 @@ func TestDecodeCiphertextBytes(t *testing.T) {
 }
 
 func TestCiphertext_EncodeDecode_Roundtrip(t *testing.T) {
-	// String format roundtrip (v1, v2)
-	for _, version := range []int{1, 2} {
+	// String format roundtrip (v2)
+	for _, version := range []int{2} {
 		c := &Ciphertext{Version: version, EncryptedData: []byte("encrypted-data")}
 		encoded, err := c.Encode()
 		require.NoError(t, err)

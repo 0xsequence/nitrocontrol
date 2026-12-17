@@ -387,7 +387,7 @@ func TestPool_Decrypt(t *testing.T) {
 		require.Equal(t, "test", string(plaintext))
 	})
 
-	t.Run("decrypts legacy v1 string ciphertext", func(t *testing.T) {
+	t.Run("rejects v1 string ciphertext", func(t *testing.T) {
 		kms := &MockKMS{}
 		remoteKey1 := &MockRemoteKey{}
 		remoteKey2 := &MockRemoteKey{}
@@ -416,20 +416,12 @@ func TestPool_Decrypt(t *testing.T) {
 			}
 		}()
 
-		cipherKey, privateKey := newCipherKey(t, enc)
-		shares, err := shamir.Split(privateKey, 2, 2)
-		require.NoError(t, err)
-
-		keysTable.On("GetLatestByKeyRef", mock.Anything, "cipherKey4", false).Return(cipherKey, true, nil)
-		remoteKey1.On("Decrypt", mock.Anything, att, "encryptedShare1").Return(shares[0], nil)
-		remoteKey2.On("Decrypt", mock.Anything, att, "encryptedShare2").Return(shares[1], nil)
-
 		pool := encryption.NewPool(enc, configs, keysTable, nil, nil)
 
-		// v1 legacy ciphertext (AES-CBC, base64 string format)
 		plaintext, err := pool.Decrypt(context.Background(), att, "cipherKey4", legacyCiphertext55_v1, nil)
-		require.NoError(t, err)
-		require.Equal(t, "test", string(plaintext))
+		require.ErrorContains(t, err, "unsupported ciphertext version: 1")
+		require.Nil(t, plaintext)
+		keysTable.AssertNotCalled(t, "GetLatestByKeyRef", mock.Anything, mock.Anything, mock.Anything)
 	})
 
 	t.Run("decrypts legacy v2 string ciphertext", func(t *testing.T) {

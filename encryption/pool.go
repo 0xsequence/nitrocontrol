@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/0xsequence/nitrocontrol/aescbc"
 	"github.com/0xsequence/nitrocontrol/aesgcm"
 	"github.com/0xsequence/nitrocontrol/enclave"
 	"github.com/0xsequence/nitrocontrol/encryption/data"
@@ -191,19 +190,18 @@ func (p *Pool) Decrypt(ctx context.Context, att *enclave.Attestation, keyRef str
 	if err != nil {
 		return nil, fmt.Errorf("decode ciphertext: %w", err)
 	}
+	// v1 is unauthenticated AES-CBC: accepting it would let whoever writes the
+	// ciphertext bypass the AEAD and its additional data.
+	if decoded.Version != 2 && decoded.Version != 3 {
+		return nil, fmt.Errorf("unsupported ciphertext version: %d", decoded.Version)
+	}
 
 	privateKey, err := p.fetchDEK(ctx, att, keyRef)
 	if err != nil {
 		return nil, err
 	}
 
-	var decrypted []byte
-	switch decoded.Version {
-	case 1:
-		decrypted, err = aescbc.Decrypt(privateKey, decoded.EncryptedData)
-	case 2, 3:
-		decrypted, err = aesgcm.Decrypt(privateKey, decoded.EncryptedData, additionalData)
-	}
+	decrypted, err := aesgcm.Decrypt(privateKey, decoded.EncryptedData, additionalData)
 	if err != nil {
 		return nil, fmt.Errorf("decrypt: %w", err)
 	}
