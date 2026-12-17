@@ -418,7 +418,6 @@ func TestPool_Decrypt(t *testing.T) {
 
 		pool := encryption.NewPool(enc, configs, keysTable, nil, nil)
 
-		// A well-formed AES-CBC ciphertext of "test" under this pool key.
 		plaintext, err := pool.Decrypt(context.Background(), att, "cipherKey4", legacyCiphertext55_v1, nil)
 		require.ErrorContains(t, err, "unsupported ciphertext version: 1")
 		require.Nil(t, plaintext)
